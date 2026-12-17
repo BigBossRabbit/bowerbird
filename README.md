@@ -7,15 +7,9 @@ Turns your **YouTube liked videos** (and any saved playlist list) into
 reusable, ready-to-load Hermes skills — locally, with no Google account
 connection, no OAuth client and no paid API.
 
-**Derived from [reapx](https://github.com/BigBossRabbit/reapx)** (same
-owner). Bowerbird keeps ReapX's map → categorize → assess → generate
-pipeline and its compliance posture (data-in, zero credentials), and replaces
-the transport and the input layer: a YouTube **saved-items schema** fed by a
-**Google Takeout playlist CSV** (`Liked videos.csv`), **YouTube Activity
-JSON**, a `saved_items.json` file, or inline items collected by the agent's
-own browser tool — plus a YouTube mapper and three content domains added to
-the taxonomy (Food & Cooking, Home & DIY, Creative & Design). The X-specific
-bookmark fetcher is not in this lineage.
+**Bowerbird** is a standalone plugin: it takes saved-item **data** (a Google Takeout playlist CSV (`Liked videos.csv`), YouTube Activity JSON, a `saved_items.json` array, or inline items collected by the agent's own browser tool),
+maps each item into a skill identity, categorizes it into 15 domains, runs a
+two-track assessment, and generates ready-to-load skills.
 
 ```
 liked videos in → map → categorize → two-track assess → generate →

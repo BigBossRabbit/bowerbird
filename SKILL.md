@@ -31,8 +31,7 @@ or a cookie store.
 1. **Import** — `bowerbird_import` loads the saved items (file or inline).
 2. **Map** — each item becomes a skill identity (name, description, topics).
 3. **Categorize** — weighted keyword matching into the fixed domain set
-   (15 domains: the 12 shared with ReapX plus Food & Cooking, Home & DIY,
-   Creative & Design).
+   (15 domains: AI & ML, Bitcoin & Lightning Network, Privacy & Security, Finance & Trading, Development Tools, Social Media, Health & Wellness, Travel & Exploration, Voice & Audio, Video & Streaming, Education & Learning, Gaming & Entertainment, Food & Cooking, Home & DIY, Creative & Design).
 4. **Assess** — two tracks: worth integrating into your own makeup, and
    business-opportunity value.
 5. **Generate** — Jinja2 renders `SKILL.md` files; registration is opt-in
@@ -120,8 +119,3 @@ python3 scripts/generate_skills.py ./data/categorized_items.json ./generated_ski
 - The ledger keys on the video id, so re-exporting the same list is safe.
 - Skills are only as fresh as your last export.
 
-## Lineage
-
-Derived from [reapx](https://github.com/BigBossRabbit/reapx) (same owner) —
-different transport (YouTube saved-item adapters: Takeout CSV / Activity JSON
-/ saved_items JSON), a YouTube mapper, and three extra content domains.
