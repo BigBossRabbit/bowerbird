@@ -66,6 +66,9 @@ files, lists every one in `bowerbird_review` with its source item, and
 stops there. Turn the setting on and new skills register namespaced
 (`bowerbird:<name>`) and load with `skill_view`. A plugin reload
 re-registers everything generated before it from the plugin_db registry.
+The CURRENT setting gates that reload scan: while it is off, a reload
+registers NOTHING — the prior per-skill choices stay recorded and take
+effect again when you switch it back on.
 
 ### The LLM layer (`ctx.llm`), and when there is no LLM
 
@@ -90,11 +93,30 @@ never a hang.
 > - **Network calls:** **none of its own.** No HTTP client in this plugin
 >   opens a socket — not to YouTube, not to Google, not to any other site.
 >   No telemetry, no usage reporting. The only network traffic it can cause
->   is the **optional LLM enrichment** (`enrich: llm`, the default): the
->   item's title / channel / description / tags are sent through the
->   **Hermes host** (`ctx.llm`) to your active provider and model with
->   host-owned credentials — the plugin never sees or stores a key. Set
->   `enrich: rules` for zero LLM calls.
+>   is the **optional LLM enrichment** (`enrich: llm`, the default), sent
+>   through the **Hermes host** (`ctx.llm`) to your active provider and
+>   model with host-owned credentials — the plugin never sees or stores a
+>   key. Per stage, in batches of 10, up to `llm_max_items` items
+>   (default 50):
+>
+>   - **map** — each item's `{id, text}`, where text is the item's mapped
+>     description (title + description + channel context, capped at 600
+>     characters). This is the only stage a dry run runs.
+>   - **categorize** — `{id, name, description (400-char cap), topics}`.
+>   - **assess** — `{id, name, description (400-char cap), topics}`.
+>
+>   What the text contains depends on your input: a `saved_items.json`
+>   carries title + channel + description + tags; the YouTube Activity JSON
+>   carries the video title + channel; the Takeout `Liked videos.csv` and a
+>   plain URL list carry only the video id (those exports hold no titles).
+>   Set `enrich: rules` for zero LLM calls.
+>
+>   **Dry runs** (`dry_run: true`) load, diff and run the map stage only,
+>   then stop. Retained: `new_items.json` under `plugin-data/bowerbird/`
+>   (your import metadata plus any applied map overrides) and a
+>   `run_state.json` summary (counts only). The seen-ledger, the review
+>   rows, the registry and the skill files are untouched — no generation,
+>   no registration, no ledger update.
 > - **Reads outside the plugin's own data:** one file you point
 >   `bowerbird_import` at (or `<import_dir>/saved_items.json` when the call
 >   passes no path/items), plus its own `plugin-data/bowerbird/` store.
