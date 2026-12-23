@@ -247,9 +247,14 @@ class HarvestDriverTests(unittest.TestCase):
         gen = data / "generated_skills"
         if gen.exists():  # no generation
             self.assertEqual(list(gen.glob("*/*/SKILL.md")), [])
-        # RETAINED (the disclosure law): new_items.json (the import
-        # metadata) + the run-state summary (counts only) — nothing else.
-        self.assertTrue((data / "new_items.json").is_file())
+        # RETAINED (the disclosure law): the four files the note names —
+        # saved_items.json (the full import), mapped_items.json (the
+        # mapped copy), new_items.json (the new items) and run_state.json
+        # (counts only).
+        for name in ("saved_items.json", "mapped_items.json",
+                     "new_items.json", "run_state.json"):
+            self.assertTrue((data / name).is_file(), name)
+            self.assertIn(name, result["note"])
         state = json.loads((data / "run_state.json").read_text())
         self.assertTrue(state["last_run"]["dry_run"])
         self.assertEqual(state["last_run"]["new_count"], 4)
@@ -290,9 +295,12 @@ class HarvestDriverTests(unittest.TestCase):
         for item in sent:
             self.assertEqual(set(item.keys()), {"id", "text"})
             self.assertLessEqual(len(item["text"]), 600)
-        # retention: new_items.json + the run-state summary, nothing else
+        # retention: all four files named in the note
         data = self.home / "plugin-data" / "bowerbird"
-        self.assertTrue((data / "new_items.json").is_file())
+        for name in ("saved_items.json", "mapped_items.json",
+                     "new_items.json", "run_state.json"):
+            self.assertTrue((data / name).is_file(), name)
+            self.assertIn(name, result["note"])
         state = json.loads((data / "run_state.json").read_text())
         self.assertTrue(state["last_run"]["dry_run"])
         self.assertEqual(ctx.registered, [])
