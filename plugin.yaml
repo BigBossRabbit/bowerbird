@@ -1,6 +1,6 @@
 # plugin.yaml — Bowerbird (manifest v2)
 name: bowerbird
-version: 1.0.4
+version: 1.0.5
 manifest_version: 2
 api_version: 1
 license: MIT
