@@ -414,6 +414,19 @@ class HarvestDriverTests(unittest.TestCase):
         rows = skills_out.review_rows(since=state2["last_review_ts"])
         self.assertEqual(rows["counts"]["total"], 4)
 
+    def test_legacy_default_filename_still_read_when_no_path(self):
+        """With no path/items the loader reads saved_items.json when present,
+        else the source's well-known default filename in import_dir."""
+        from bowerbird_under_test import harvest as h
+        folder = Path(self.tmp.name) / "inbox-default"
+        folder.mkdir()
+        (folder / 'Liked videos.csv').write_text('Video Id,Time Added\nabc12345678,2026-11-01 09:00:00\n', encoding="utf-8")
+        self.plugin.runtime.set_ctx(RecordingCtx(
+            settings={"enrich": "rules", "import_dir": str(folder)}))
+        result = h.run({})
+        self.assertTrue(result.get("ok"), result)
+        self.assertGreaterEqual(result["fetched_total"], 1)
+
     def test_missing_input_is_a_clean_error(self):
         """No path, no items, no import_dir = import_invalid (a clean
         JSON error, never a prompt, R12)."""

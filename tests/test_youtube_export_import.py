@@ -115,6 +115,24 @@ class ExportImportTests(unittest.TestCase):
         self.assertEqual([i["id"] for i in items],
                          ["dQw4w9WgXcQ", "9bZkp7q19f0"])
 
+    def test_activity_watch_history_is_watched_not_liked(self):
+        """Activity / watch-history entries are things WATCHED: kind watched
+        (Liked videos.csv stays kind liked)."""
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "watch-history.json"
+            p.write_text(json.dumps([
+                {"title": "A watched video",
+                 "titleUrl": "https://www.youtube.com/watch?v=aaaaaaaaaaa",
+                 "subtitles": [{"name": "Chan"}]}]), encoding="utf-8")
+            items = self.ei.load(path=str(p), import_dir=td)
+        self.assertEqual(items[0]["kind"], "watched")
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "Liked videos.csv"
+            p.write_text("Video Id,Time Added\nabc12345678,2026-11-01 09:00:00\n",
+                         encoding="utf-8")
+            items = self.ei.load(path=str(p), import_dir=td)
+        self.assertEqual(items[0]["kind"], "liked")
+
     def test_missing_file(self):
         with tempfile.TemporaryDirectory() as td:
             with self.assertRaises(self.ei.ImportValidationError) as cm:

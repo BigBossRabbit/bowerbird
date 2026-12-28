@@ -32,7 +32,7 @@ Normalized saved_items schema (one object per video):
       "url": "https://…",            # optional, derived from id when absent
       "published_at": "2026-…",      # optional
       "liked_at": "2026-…",          # optional (Takeout "Time Added")
-      "kind": "liked" | "watch-later" | "playlist"   # optional, default liked
+      "kind": "liked" | "watch-later" | "playlist" | "watched"
     }
 """
 from __future__ import annotations
@@ -44,7 +44,7 @@ from pathlib import Path
 
 VIDEO_ID_RE = re.compile(r"(?:v=|youtu\.be/|/shorts/|/embed/)([A-Za-z0-9_-]{6,40})")
 URL_RE = re.compile(r"https?://\S*youtu[^\s\"'<>]+", re.I)
-KINDS = ("liked", "watch-later", "playlist")
+KINDS = ("liked", "watch-later", "playlist", "watched")
 
 
 class ImportValidationError(ValueError):
@@ -188,7 +188,8 @@ def _from_activity(entry: dict, idx: int) -> dict:
         "channel": channel,
         "url": str(title_url),
         "liked_at": entry.get("time"),
-        "kind": "liked",
+        # a watch-history / Activity entry is something WATCHED, not liked
+        "kind": "watched",
     })
 
 
