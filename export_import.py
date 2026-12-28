@@ -6,7 +6,9 @@ profile. Items arrive one of two ways:
   * ``items`` — an inline array the AGENT collected through the host's own
     browser tool (the host owns that consent and its own session), in the
     normalized ``saved_items`` schema;
-  * ``path`` — a file the user points at. Four shapes are understood:
+  * ``path`` — a file INSIDE the owner-selected ``import_dir``
+    directory (the plugin setting; a path outside it —
+    symlinks resolved — is refused by load_file) Four shapes are understood:
       - a normalized ``saved_items.json`` array (the documented schema);
       - a Google Takeout playlist CSV (``Liked videos.csv`` — two columns
         ``Video Id,Time Added``; the Data Portability spelling
@@ -232,11 +234,62 @@ def _parse_text_urls(text: str) -> list:
     return items
 
 
-def load_file(path) -> list:
+def resolve_import_path(path, import_dir, check_read=None) -> Path:
+    """Admit ONE file import (the path guard).
+
+    The owner-selected directory — the ``import_dir`` plugin setting, which
+    only the user edits in the plugin settings (a tool call can never set
+    it) — is the boundary. The path must resolve INSIDE it: a relative path
+    is taken inside the directory, every symlink is followed
+    (``resolve(strict=True)``) and the resolved location is compared against
+    the resolved directory, so ``..`` and a symlink pointing out both fail.
+    With no directory configured, file imports are refused outright (inline
+    ``items`` need no folder).
+
+    ``check_read`` is the host's own read guard (Hermes' file-read
+    protection via ``ctx.policy.check_read``: credential stores, ``.env``
+    files, ...). Any non-empty answer refuses the read. ``None`` = the host
+    exposes no policy facade (older Hermes / unit stubs).
+    """
+    raw_dir = str(import_dir or "").strip()
+    if not raw_dir:
+        raise ImportValidationError(
+            "file imports need the owner-selected import_dir setting: set "
+            "it in the plugin settings (Plugins -> this plugin -> "
+            "import_dir), then pass a path inside it — or pass inline items")
+    root = Path(raw_dir).expanduser()
+    try:
+        root_real = root.resolve(strict=True)
+    except OSError as exc:
+        raise ImportValidationError(
+            f"import_dir is not readable: {root} ({exc})") from exc
+    if not root_real.is_dir():
+        raise ImportValidationError(
+            f"import_dir is not a directory: {root_real}")
+    candidate = Path(str(path)).expanduser()
+    if not candidate.is_absolute():
+        candidate = root_real / candidate
+    try:
+        real = candidate.resolve(strict=True)
+    except OSError as exc:
+        raise ImportValidationError(
+            f"import file not found: {candidate} ({exc})") from exc
+    if real == root_real or not real.is_relative_to(root_real):
+        raise ImportValidationError(
+            f"import file is outside the owner-selected import_dir "
+            f"({root_real}): {path}")
+    if check_read is not None:
+        blocked = check_read(str(real))
+        if blocked:
+            raise ImportValidationError(
+                f"import file refused by Hermes file-read protection: "
+                f"{blocked}")
+    return real
+
+
+def load_file(path, import_dir=None, check_read=None) -> list:
     """Load + validate any supported YouTube saved-items file."""
-    file_path = Path(path).expanduser()
-    if not file_path.is_file():
-        raise ImportValidationError(f"import file not found: {file_path}")
+    file_path = resolve_import_path(path, import_dir, check_read)
     try:
         text = file_path.read_text(encoding="utf-8-sig")
     except UnicodeDecodeError as exc:
@@ -259,10 +312,14 @@ def load_file(path) -> list:
         return _parse_text_urls(text)
 
 
-def load(path=None, items=None) -> list:
-    """Exactly one of path/items (path wins); a validated saved-items list."""
+def load(path=None, items=None, import_dir=None, check_read=None) -> list:
+    """Exactly one of path/items (path wins); a validated saved-items list.
+
+    File imports are limited to the owner-selected ``import_dir`` (see
+    :func:`resolve_import_path`); inline ``items`` need no folder.
+    """
     if path:
-        return load_file(path)
+        return load_file(path, import_dir=import_dir, check_read=check_read)
     if items is not None:
         if not isinstance(items, list):
             raise ImportValidationError(

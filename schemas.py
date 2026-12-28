@@ -40,8 +40,10 @@ IMPORT = {
                                      "Liked videos CSV, YouTube Activity JSON, or "
                                      "a saved_items.json array ([{id, title, "
                                      "channel, description, tags, liked_at}]). "
-                                     "Required unless items is given; falls back "
-                                     "to the import_dir setting."},
+                                     "Must resolve inside the owner-selected "
+                                     "import_dir setting (symlinks followed); "
+                                     "required unless items is given, and the "
+                                     "default file is import_dir/saved_items.json."},
             "items": {"type": "array", "items": {"type": "object"},
                       "description": "Inline saved-items array (same schema) — "
                                      "what the agent collected itself. Use "

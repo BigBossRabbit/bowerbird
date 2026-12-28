@@ -95,7 +95,9 @@ python3 scripts/generate_skills.py ./data/categorized_items.json ./generated_ski
 - **No network calls of its own** — no HTTP client in the plugin, no
   telemetry. Optional LLM enrichment goes through the Hermes host (`ctx.llm`)
   with host-owned credentials; `enrich: rules` disables it.
-- **Reads only the file you point it at** (or `import_dir/saved_items.json`).
+- **Reads only a file inside the owner-selected `import_dir`** (a path
+  outside it, symlinks followed, is refused; Hermes' file-read protections
+  apply; inline `items` need no folder).
 - **No stored credentials.**
 - **Nothing is uploaded** (except the optional LLM enrichment).
 - All runtime data lives under `plugin-data/bowerbird/`; nothing personal is
